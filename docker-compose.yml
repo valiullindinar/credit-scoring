@@ -1,0 +1,41 @@
+# Весь проект одной командой:  docker compose up --build
+#   postgres — хранилище слоёв данных и журнала предсказаний
+#   etl      — разовая задача: CSV → raw → cleaned → features → enriched
+#   api      — REST API модели (http://localhost:8000/docs)
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-credit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-credit}
+      POSTGRES_DB: ${POSTGRES_DB:-credit_scoring}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-credit} -d ${POSTGRES_DB:-credit_scoring}"]
+      interval: 5s
+      retries: 10
+
+  etl:
+    build: {context: ., dockerfile: deployment/Dockerfile}
+    command: ["python", "-m", "src.etl_pipeline"]
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-credit}:${POSTGRES_PASSWORD:-credit}@postgres:5432/${POSTGRES_DB:-credit_scoring}
+      RAW_CSV: /app/data/raw/cs-training.csv
+      MODELS_DIR: /app/etl_out
+    volumes: ["./data/raw:/app/data/raw:ro"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
+
+  api:
+    build: {context: ., dockerfile: deployment/Dockerfile}
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-credit}:${POSTGRES_PASSWORD:-credit}@postgres:5432/${POSTGRES_DB:-credit_scoring}
+      MODELS_DIR: /app/models
+    ports: ["8000:8000"]
+    depends_on:
+      etl: {condition: service_completed_successfully}
+
+volumes:
+  pgdata:
