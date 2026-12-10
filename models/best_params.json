@@ -1,0 +1,31 @@
+{
+  "LogisticRegression": {
+    "clf__C": 0.0019517224641449498,
+    "clf__penalty": "l2"
+  },
+  "LightGBM": {
+    "colsample_bytree": 0.8037724259507192,
+    "learning_rate": 0.014808945119975192,
+    "min_child_samples": 186,
+    "n_estimators": 473,
+    "num_leaves": 11,
+    "reg_lambda": 5.872283616443723,
+    "subsample": 0.8253152871382157,
+    "subsample_freq": 1
+  },
+  "RandomForest": {
+    "max_depth": 10,
+    "max_features": 0.3,
+    "min_samples_leaf": 53,
+    "n_estimators": 368
+  },
+  "MLP": {
+    "clf__alpha": 0.00021618942406574428,
+    "clf__hidden_layer_sizes": [
+      64,
+      32,
+      16
+    ],
+    "clf__learning_rate_init": 0.0026070247583707684
+  }
+}
