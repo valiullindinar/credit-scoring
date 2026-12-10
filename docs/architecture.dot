@@ -1,0 +1,45 @@
+digraph G {
+  rankdir=TB; newrank=true; nodesep=0.5; ranksep=0.7; splines=spline; nodesep=0.35; ranksep=0.55;
+  graph [fontname="DejaVu Sans", fontsize=13, bgcolor="white", pad=0.3, label="Архитектура системы кредитного скоринга", labelloc=t, fontsize=18];
+  node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eef4fb", color="#4a6fa5", penwidth=1.3];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#555555"];
+
+  
+  csv  [label="Источник данных\nKaggle «Give Me Some Credit»\ncs-training.csv · 150 000 заёмщиков", fillcolor="#fff6e0", color="#c9a227"];
+  app  [label="Источник заявок\nбанковское приложение / CRM", fillcolor="#fff6e0", color="#c9a227"];
+
+  subgraph cluster_db { label="Хранилище данных — PostgreSQL"; style="rounded"; color="#2e7d32"; fillcolor="#f3faf3"; style="rounded,filled";
+    raw  [label="raw\nисходные данные", fillcolor="#e8f5e9", color="#2e7d32"];
+    cln  [label="cleaned\nдубликаты, коды 96/98,\nпропуски, выбросы", fillcolor="#e8f5e9", color="#2e7d32"];
+    fea  [label="features\n+10 вычисляемых\nпризнаков", fillcolor="#e8f5e9", color="#2e7d32"];
+    enr  [label="enriched\nнабор для ML,\nsplit train/test", fillcolor="#e8f5e9", color="#2e7d32"];
+    log  [label="ml.predictions\nжурнал решений", fillcolor="#e8f5e9", color="#2e7d32"];
+    raw -> cln -> fea -> enr; {rank=same; raw; cln; fea; enr; log;}
+  }
+
+  {rank=same; csv; etl; app;}
+  etl [label="ETL-пайплайн\nsrc/etl_pipeline.py\n(COPY + SQL layers.sql)"];
+
+  subgraph cluster_ml { label="ML-компоненты"; style="rounded"; color="#6a1b9a";
+    train [label="Обучение и эксперименты\nLogReg · RF · LightGBM · MLP\nCV + RandomizedSearchCV", fillcolor="#f3e5f5", color="#6a1b9a"];
+    eval  [label="Оценка модели\nAUC, KS, калибровка,\nSHAP, fairness по возрасту", fillcolor="#f3e5f5", color="#6a1b9a"];
+    reg   [label="Артефакты модели\nmodel.joblib + model_card.json\n+ preprocessing.json", fillcolor="#f3e5f5", color="#6a1b9a"];
+    train -> eval -> reg; {rank=same; train; eval; reg;}
+  }
+
+  subgraph cluster_srv { label="Сервис (Docker Compose)"; style="rounded"; color="#c62828";
+    api  [label="REST API — FastAPI\n/predict · /predict/batch\n/model/info · /health\nвалидация Pydantic, SHAP-причины", fillcolor="#ffebee", color="#c62828"];
+  }
+
+  {rank=same; api; mon;}
+  subgraph cluster_mon { label="Мониторинг"; style="rounded"; color="#ef6c00";
+    mon  [label="Мониторинг модели\nдрейф признаков (PSI),\nдоля одобрений, латентность,\nфактические дефолты → переобучение", fillcolor="#fff3e0", color="#ef6c00"];
+  }
+
+  csv -> etl [label="загрузка"]; etl -> raw;
+  enr -> train [label="train/test"];
+  reg -> api  [label="загрузка модели"];
+  app -> api  [label="анкета (JSON) →\n← PD, решение, причины", dir=both];
+  api -> log  [label="логирование"];
+  log -> mon; mon -> train [xlabel="триггер переобучения", style=dashed, color="#ef6c00", constraint=false];
+}
