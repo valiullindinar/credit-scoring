@@ -1,0 +1,10 @@
+{
+  "income_median": 5427.5,
+  "income_p999": 74934.59999999999,
+  "debt_ratio_cap": 2.913152741758028,
+  "utilization_cap": 1.0,
+  "past_due_codes": [
+    96,
+    98
+  ]
+}
