@@ -60,7 +60,9 @@ credit-scoring/
 ```bash
 docker compose up --build
 ```
-Поднимаются PostgreSQL, ETL (заполняет все слои) и API. Документация API: http://localhost:8000/docs
+Поднимаются PostgreSQL, ETL (заполняет все слои) и API.
+- **Веб-интерфейс (демо):** http://localhost:8000/ui — анкета заёмщика → вероятность дефолта, решение и причины
+- **Документация API (Swagger):** http://localhost:8000/docs
 
 ```bash
 curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d '{
@@ -95,7 +97,7 @@ pytest --cov=src --cov=api            # интеграционные тесты 
 **Финальная модель — LightGBM без защищённого признака (возраст)**: исключение возраста стоит −0.004 AUC, но поднимает min disparate impact с 0.80 до 0.85.
 На тесте: **AUC 0.862**, одобрение 89 % заявок, дефолтов среди одобренных 3.4 % (во всём потоке 7.0 %), ожидаемая прибыль +3.3 % к базовой модели. Порог отказа (0.17) выбран по максимуму ожидаемой прибыли. Каждое решение объясняется через SHAP.
 
-Подробно — в ноутбуках, `docs/report.pdf` и `docs/presentation.pdf`. Тесты: 31, покрытие 91 %.
+Подробно — в ноутбуках, `docs/report.pdf` и `docs/presentation.pdf`. Тесты: 32, покрытие 91 %.
 
 ## Технологии
 Python 3.13 · PostgreSQL 16 · pandas · scikit-learn · LightGBM · SHAP · FastAPI · Pydantic · SQLAlchemy · Docker Compose · pytest

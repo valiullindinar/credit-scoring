@@ -2,6 +2,7 @@
 
 Запуск локально:  uvicorn api.main:app --reload
 Документация:     http://localhost:8000/docs
+Демо-интерфейс:   http://localhost:8000/ui
 """
 import json
 import logging
@@ -11,12 +12,16 @@ from contextlib import asynccontextmanager
 from typing import Optional
 
 import pandas as pd
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.models.predict import CreditScoringModel
 
 log = logging.getLogger("api")
+UI_PAGE = Path(__file__).parent / "static" / "ui.html"
 STATE: dict = {}
 
 
@@ -96,6 +101,17 @@ def _log_prediction(model, client: dict, p: float, decision: str, latency: float
                          {"v": model.version, "r": json.dumps(client), "p": p, "d": decision, "l": latency})
     except Exception as e:  # pragma: no cover
         log.warning("Не удалось записать предсказание: %s", e)
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse("/ui")
+
+
+@app.get("/ui", response_class=HTMLResponse, include_in_schema=False)
+def ui():
+    """Демо-интерфейс: анкета заёмщика → вероятность дефолта, решение и причины (вызывает POST /predict)."""
+    return HTMLResponse(UI_PAGE.read_text(encoding="utf-8"))
 
 
 @app.get("/health")

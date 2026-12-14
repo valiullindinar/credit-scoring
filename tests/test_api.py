@@ -50,3 +50,10 @@ def test_batch(api, client_payload):
 
 def test_batch_empty_rejected(api):
     assert api.post("/predict/batch", json={"clients": []}).status_code == 422
+
+
+def test_ui_page(api):
+    r = api.get("/ui")
+    assert r.status_code == 200 and "text/html" in r.headers["content-type"]
+    assert "Кредитный скоринг" in r.text and "/predict?explain=true" in r.text
+    assert api.get("/", follow_redirects=False).headers["location"] == "/ui"
